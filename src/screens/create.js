@@ -32,6 +32,7 @@ export function create(ctx) {
     ${limeBtn('Выбирать вместе', { action: 'go' })}`);
 
   const fr = el.querySelector('.friends');
+  const GROUP_MAX = 10; // a group outing: you + up to 9 friends
   // up to 4 drops in the row; with more people the 4th slot becomes «+N»;
   // the «+» to invite is always the last slot. Only the newcomer animates.
   let first = true;
@@ -43,7 +44,8 @@ export function create(ctx) {
     let html = shown.map((f, i) => `<span class="fdrop${anim(i, !extra && i === shown.length - 1)}" style="left:${24 + i * 66}px;--d:${i}">${f.ini}</span>`).join('');
     if (extra) html += `<span class="fdrop more${anim(0, true)}" style="left:${24 + shown.length * 66}px;--d:${shown.length}" title="${friends.slice(MAX - 1).map((f) => f.name).join(', ')}">+${extra}</span>`;
     const n = shown.length + (extra ? 1 : 0);
-    html += `<button class="fdrop add${first ? ' pop' : ''}" style="left:${24 + n * 66}px;--d:${n}" aria-label="Позвать друга">+</button>`;
+    const full = friends.length >= GROUP_MAX;
+    html += `<button class="fdrop add${first ? ' pop' : ''}${full ? ' full' : ''}" style="left:${24 + n * 66}px;--d:${n}" aria-label="Позвать друга">+</button>`;
     fr.innerHTML = html;
     first = false;
   };
@@ -59,6 +61,7 @@ export function create(ctx) {
   el.addEventListener('click', (e) => {
     if (e.target.closest('.close')) return ctx.router.back();
     if (e.target.closest('.add')) {
+      if (friends.length >= GROUP_MAX) return toast(ctx, `В компании максимум ${GROUP_MAX} человек`);
       const NEW = [['КА', 'Катя'], ['ЛЁ', 'Лёша'], ['АР', 'Аня'], ['МИ', 'Миша'], ['ТИ', 'Тимур'], ['ВЕ', 'Вера']];
       const [ini, name] = NEW[(friends.length - FRIENDS.length) % NEW.length];
       friends.push({ ini, name });

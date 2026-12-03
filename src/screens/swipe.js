@@ -229,8 +229,15 @@ export function swipe(ctx) {
   const lb = h('div', { class: 'sw-lb' });
   el.appendChild(lb);
   let lbList = [], lbI = 0;
-  const lbShow = () => { lb.querySelector('img').src = `assets/img/${lbList[lbI]}.jpg`; lb.querySelector('.n').textContent = `${lbI + 1} / ${lbList.length}`; };
-  lb.innerHTML = '<img alt=""><span class="n"></span><button class="x" aria-label="Закрыть">×</button>';
+  const ARR = (d) => `<svg width="12" height="20" viewBox="0 0 12 20"><path d="${d}" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
+  lb.innerHTML = `<div class="ph"><img alt=""></div><button class="ar l" aria-label="Предыдущее фото">${ARR('M10 2L2 10l8 8')}</button><button class="ar r" aria-label="Следующее фото">${ARR('M2 2l8 8-8 8')}</button><div class="dots"></div><button class="x" aria-label="Закрыть">×</button>`;
+  const lbImg = lb.querySelector('img');
+  const lbShow = (dir = 0) => {
+    lbImg.src = `assets/img/${lbList[lbI]}.jpg`;
+    lb.querySelector('.dots').innerHTML = lbList.map((_, i) => `<i class="${i === lbI ? 'on' : ''}"></i>`).join('');
+    if (dir) { lbImg.classList.remove('in-l', 'in-r'); void lbImg.offsetWidth; lbImg.classList.add(dir > 0 ? 'in-r' : 'in-l'); }
+  };
+  const lbGo = (d) => { lbI = (lbI + d + lbList.length) % lbList.length; lbShow(d); };
   thumbs.addEventListener('pointerdown', (e) => e.stopPropagation());
   thumbs.addEventListener('click', (e) => {
     const t = e.target.closest('[data-ph]');
@@ -238,9 +245,16 @@ export function swipe(ctx) {
     lbList = [card.place.img, ...(card.place.more || [])]; lbI = +t.dataset.ph + 1;
     lbShow(); lb.classList.add('on');
   });
+  let lbX = null;
+  lb.addEventListener('pointerdown', (e) => { lbX = e.clientX; });
+  lb.addEventListener('pointerup', (e) => {
+    if (lbX == null) return;
+    const dx = e.clientX - lbX; lbX = null;
+    if (Math.abs(dx) > 40) lbGo(dx < 0 ? 1 : -1);
+  });
   lb.addEventListener('click', (e) => {
     if (e.target.closest('.x') || e.target === lb) { lb.classList.remove('on'); return; }
-    lbI = (lbI + 1) % lbList.length; lbShow();
+    if (e.target.closest('.ar')) { lbGo(e.target.closest('.l') ? -1 : 1); return; }
   });
   el.querySelector('.no').addEventListener('click', () => fling(-1));
   el.querySelector('.yes').addEventListener('click', () => fling(1));

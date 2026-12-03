@@ -383,9 +383,17 @@
 .scr-swipe .sw-chips, .scr-swipe .sw-thumbs { transition: top 420ms var(--ease-out); }
 .scr-swipe .card-art svg.art { overflow: visible; }
 
-.sw-lb { position: absolute; inset: 0; z-index: 80; background: rgba(14,18,29,.92); display: flex; align-items: center; justify-content: center; opacity: 0; pointer-events: none; transition: opacity 220ms var(--ease-out); }
+.sw-lb { position: absolute; inset: -40px 0; z-index: 80; background: rgba(14,18,29,.94); display: flex; align-items: center; justify-content: center; opacity: 0; pointer-events: none; transition: opacity 220ms var(--ease-out); touch-action: none; }
 .sw-lb.on { opacity: 1; pointer-events: auto; }
-.sw-lb img { width: 350px; max-height: 70%; object-fit: cover; border-radius: 28px; transform: scale(.94); transition: transform 320ms var(--ease-out); }
-.sw-lb.on img { transform: scale(1); }
-.sw-lb .n { position: absolute; bottom: 120px; color: #F5F1EA; font: 600 14px var(--font); }
-.sw-lb .x { position: absolute; top: 60px; right: 22px; width: 44px; height: 44px; border-radius: 50%; border: 0; background: #F5F1EA; font: 400 26px/44px var(--font); color: #0E121D; }
+.sw-lb .ph { width: 342px; height: 460px; border-radius: 28px; overflow: hidden; transform: scale(.94); transition: transform 320ms var(--ease-out); }
+.sw-lb.on .ph { transform: scale(1); }
+.sw-lb img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.sw-lb img.in-r { animation: lb-r 360ms var(--ease-out); } .sw-lb img.in-l { animation: lb-l 360ms var(--ease-out); }
+@keyframes lb-r { from { transform: translateX(40px); opacity: .2; } } @keyframes lb-l { from { transform: translateX(-40px); opacity: .2; } }
+.sw-lb .ar { position: absolute; top: calc(50% - 24px); width: 48px; height: 48px; border-radius: 50%; border: 0; background: #F5F1EA; color: #0E121D; display: flex; align-items: center; justify-content: center; box-shadow: 0 6px 20px rgba(0,0,0,.25); }
+.sw-lb .ar:active { transform: scale(.92); }
+.sw-lb .ar.l { left: 6px; } .sw-lb .ar.r { right: 6px; }
+.sw-lb .dots { position: absolute; bottom: calc(50% - 270px); display: flex; gap: 7px; }
+.sw-lb .dots i { width: 7px; height: 7px; border-radius: 50%; background: rgba(245,241,234,.35); transition: all 220ms var(--ease-out); }
+.sw-lb .dots i.on { width: 22px; border-radius: 4px; background: #F5F1EA; }
+.sw-lb .x { position: absolute; top: 100px; right: 22px; width: 44px; height: 44px; border-radius: 50%; border: 0; background: #F5F1EA; font: 400 26px/44px var(--font); color: #0E121D; }

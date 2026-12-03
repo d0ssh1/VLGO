@@ -66,12 +66,13 @@ export function buildBlobCard(base0, word, img, opt = {}) {
   // candidates in order of preference: [strip height, chips?, scale, dy, word size factor]
   const C = [];
   const big = [[1.08, 16], [1.08, 0], [1.06, 8], [1.06, 0], [1.04, 0]], mid = [[1.02, 0], [1, 0]], low = [[0.98, -6], [0.96, -12]];
-  for (const [s, dy] of big) C.push([56, 1, s, dy, 1]);
-  for (const [s, dy] of big) C.push([56, 0, s, dy, 1]);
-  for (const [s, dy] of mid) C.push([56, 1, s, dy, 1], [56, 0, s, dy, 1]);
+  // every card keeps the same column (caption · chips · photos · friends) — the
+  // composition and then the word give way first, the rows only as a last resort
+  for (const [s, dy] of [...big, ...mid, ...low]) C.push([56, 1, s, dy, 1]);
+  for (const f of [0.92, 0.86, 0.8, 0.74, 0.68, 0.62]) C.push([56, 1, 1, 0, f], [56, 1, 0.96, -12, f]);
+  for (const f of [0.9, 0.8, 0.7]) C.push([46, 1, 0.96, -12, f]);
   for (const [s, dy] of [...big, ...mid]) C.push([0, 1, s, dy, 1]);
-  for (const f of [0.94, 0.9]) C.push([0, 1, 1, 0, f]); // a slightly smaller word before a smaller photo
-  for (const [s, dy] of low) C.push([56, 0, s, dy, 1], [0, 1, s, dy, 1]);
+  for (const [s, dy] of low) C.push([0, 1, s, dy, 1]);
   for (const f of [0.94, 0.88, 0.8, 0.7, 0.6, 0]) C.push([0, 1, 0.96, -12, f]);
   let pick = null;
   for (const [T, Ch, s, dy, f] of C) {
@@ -115,7 +116,7 @@ export function buildBlobCard(base0, word, img, opt = {}) {
     const mk = (c) => (base.bez ? dropAnchors(c) : Array.from({ length: 20 }, (_, i) => [c[0] + Math.cos((i / 20) * 6.2832) * c[2], c[1] + Math.sin((i / 20) * 6.2832) * c[2] * 1.06]));
     deco = { ...base, drops: [...base.drops, mk([x, y, 8]), mk([x + 17, y - 13, 4.5])] };
   }
-  const ang = nL > 1 || word.length > 6 ? -5 : -7;
+  const ang = nL > 1 || word.length > 6 ? -3 : -4;
   return draw(deco, img, H, lines, nL, ang, L.wb, lay, dy, s);
 }
 
@@ -128,7 +129,7 @@ function samples(base) {
 function wordAt(base, lines, sz) {
   const nL = lines.length;
   const word = lines.join(' ');
-  const ang = nL > 1 || word.length > 6 ? -5 : -7;
+  const ang = nL > 1 || word.length > 6 ? -3 : -4;
   const ta = Math.tan((ang * Math.PI) / 180);
   const W0 = (base.bez ? base.window.map((w) => bezSample(w, 0, 0, 0)) : base.window).flat();
   const wb = W0.reduce((b, [x, y]) => [Math.min(b[0], x), Math.min(b[1], y), Math.max(b[2], x), Math.max(b[3], y)], [1e9, 1e9, -1e9, -1e9]);
