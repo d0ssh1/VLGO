@@ -14,6 +14,15 @@ export function mapAnchors(an, ax, bx, ay, by) {
   });
 }
 
+// map anchors through any smooth point map f(x,y) → [x,y]; tangents/handles follow it
+export function mapAnchorsFn(an, f) {
+  return an.map(([x, y, a, hi, ho]) => {
+    const r = (a * Math.PI) / 180, c = Math.cos(r), s = Math.sin(r);
+    const P = f(x, y), I = f(x - c * hi, y - s * hi), O = f(x + c * ho, y + s * ho);
+    return [P[0], P[1], (Math.atan2(O[1] - I[1], O[0] - I[0]) * 180) / Math.PI, Math.hypot(P[0] - I[0], P[1] - I[1]), Math.hypot(O[0] - P[0], O[1] - P[1])];
+  });
+}
+
 export function livingFrame(root, defs, { paint, window: win, drops = [], img, shade = false, seed = 1.7, before = null, anchors = false }) {
   const P = paintDefs(defs);
   const S = anchors
@@ -30,7 +39,7 @@ export function livingFrame(root, defs, { paint, window: win, drops = [], img, s
   ph.appendChild(svg('image', { href: `assets/img/${img}.jpg`, x: wb[0] - 14, y: wb[1] - 14, width: wb[2] - wb[0] + 28, height: wb[3] - wb[1] + 28, preserveAspectRatio: 'xMidYMid slice' }));
   if (shade) {
     const gr = svg('linearGradient', { id: `${P.id}s`, x1: 0, y1: 0, x2: 0, y2: 1 });
-    [['0', 0], ['.42', 0], ['1', 0.62]].forEach(([o, a]) => gr.appendChild(svg('stop', { offset: o, 'stop-color': '#0E121D', 'stop-opacity': a })));
+    [['0', 0], ['.38', 0], ['1', 0.7]].forEach(([o, a]) => gr.appendChild(svg('stop', { offset: o, 'stop-color': '#0E121D', 'stop-opacity': a })));
     defs.appendChild(gr);
     ph.appendChild(svg('rect', { x: wb[0] - 14, y: wb[1] - 14, width: wb[2] - wb[0] + 28, height: wb[3] - wb[1] + 28, fill: `url(#${P.id}s)` }));
   }

@@ -64,8 +64,8 @@
 
 /* ================= 02 feed ================= */
 .scr-feed .bell .dot { position: absolute; right: 9px; top: 9px; width: 8px; height: 8px; border-radius: 4px; background: var(--lime); box-shadow: 0 0 0 2px var(--paper); }
-.scr-feed .hero-hit { left: 40px; top: 230px; width: 320px; height: 270px; }
-.scr-feed .hero-text { position: absolute; left: 66px; top: 380px; color: #fff; pointer-events: none; z-index: 3; }
+.scr-feed .hero-hit { left: 40px; top: 225px; width: 320px; height: 270px; }
+.scr-feed .hero-text { position: absolute; left: 84px; top: 352px; max-width: 220px; color: #fff; pointer-events: none; z-index: 3; }
 .scr-feed .hero-text b { display: block; font: 700 24px/24px var(--font); letter-spacing: -0.02em; }
 .scr-feed .hero-text span { display: block; margin-top: 15px; font: 400 14px/16.8px var(--font); opacity: .95; }
 .card-text { position: absolute; width: 160px; pointer-events: none; }
@@ -253,7 +253,7 @@
 .card-art.live .photo-in, .card-art.live .paint-in { animation: none; }
 
 
-.card-img { position: absolute; width: 163px; height: 112px; object-fit: cover; border-radius: 28px 28px 28px 10px; }
+.card-img { position: absolute; width: 163px; height: 106px; object-fit: cover; border-radius: 28px 28px 28px 10px; }
 
 /* «прилив» card transition */
 .card-art.tide .paint-in, .card-art.tide .photo-in { animation: none !important; }
