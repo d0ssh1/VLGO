@@ -2,6 +2,7 @@
 
 import { h } from '../core/dom.js';
 import { buildArt, buildLive } from './art.js';
+import { livingFrame } from '../ui/frame.js';
 import { logoSVG, LOGO_DEFS } from '../ui/logo.js';
 import { tabbar } from '../ui/kit.js';
 import { originOf } from '../core/util.js';
@@ -10,8 +11,13 @@ import SHAPES from '../data/shapes.json';
 export function feed(ctx) {
   const spec = SHAPES.feed;
   const el = h('section', { class: 'screen scr-feed' });
-  const art = buildArt({ ...spec, paint: spec.paint.filter((p) => Math.min(...p.c.flat().map((q) => q[1])) < 480).map((p) => ({ ...p, c: p.c.filter((c) => { const xs = c.map((q) => q[0]), ys = c.map((q) => q[1]); return Math.max(...xs) - Math.min(...xs) > 60 && Math.max(...ys) - Math.min(...ys) > 60; }) })),
-    photos: spec.photos.slice(0, 1).map((ph) => ({ ...ph, img: 'rooftop' })) }, { amp: 8, wordText: 'сегодня', wordDy: -28, warp: 'none' });
+  const art = buildArt({ ...spec, paint: [], photos: [], stars: spec.stars.map((st) => ({ ...st, cx: 356, cy: 196, R: 22 })) }, { amp: 8, wordText: 'сегодня', wordDy: -28, warp: 'none' });
+  const stopFrame = livingFrame(art.root, art.defs, {
+    img: 'rooftop', shade: true, before: art.top,
+    window: [[70, 226], [140, 212], [215, 224], [290, 210], [350, 218], [376, 256], [370, 322], [382, 392], [366, 460], [318, 486], [240, 478], [170, 492], [100, 484], [60, 450], [66, 380], [52, 312], [58, 258]],
+    paint: [[[38, 214], [92, 186], [170, 192], [240, 178], [306, 184], [356, 176], [410, 196], [432, 270], [430, 380], [428, 470], [402, 520], [340, 530], [276, 514], [208, 528], [138, 530], [78, 522], [34, 488], [24, 420], [36, 352], [20, 292], [24, 242]]],
+    drops: [[20, 534, 7]],
+  });
   // logo + bell sit in the art svg so they share its coordinate system
   art.top.insertAdjacentHTML('afterbegin', logoSVG(24, 66, 83));
   el.appendChild(art.root);
@@ -33,5 +39,5 @@ export function feed(ctx) {
     const t = e.target.closest('[data-place]');
     if (t) ctx.router.go('place', { id: t.dataset.place }, { transition: 'flood', origin: originOf(ctx, t) });
   });
-  return { el, destroy: art.stop };
+  return { el, destroy: () => { art.stop(); stopFrame(); } };
 }

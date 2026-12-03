@@ -86,14 +86,14 @@ export function buildArt(spec, { amp = 6, rim = true, word = true, wordText, wor
   const top = svg('g', { class: 'art-top' });
   if (word) {
     for (const w of spec.words || []) {
-      top.insertAdjacentHTML('beforeend', giantSVG(wordText ?? w.text, { x: w.x, y: w.y + wordDy, ang: w.ang * 0.65, size: w.size, min: w.min, rightPad: w.rightPad }, clipId));
+      top.insertAdjacentHTML('beforeend', giantSVG(wordText ?? w.text, { x: w.x, y: w.y + wordDy, ang: w.ang * 0.65, size: w.size, min: w.min, rightPad: w.rightPad }, null)); // the word stays ink everywhere — no paper knockout on paint
     }
   }
   for (const s of spec.stars || []) {
     const o = { rays: s.rays || undefined, vr: s.vr };
     // ink star; the part lying on paint turns paper-coloured (same rule as the giant word)
     top.insertAdjacentHTML('beforeend', starSVG(s.cx, s.cy, s.R, s.rot, o)
-      + (clipId && s.knock ? `<g mask="url(#${clipId})">${starSVG(s.cx, s.cy, s.R, s.rot, { ...o, fill: 'var(--paper)' })}</g>` : ''));
+      + (false && clipId && s.knock ? `<g mask="url(#${clipId})">${starSVG(s.cx, s.cy, s.R, s.rot, { ...o, fill: 'var(--paper)' })}</g>` : ''));
   }
   root.appendChild(top);
   after?.(root, defs, { texId, clipId });
@@ -134,7 +134,7 @@ export function buildLive({ seed, word, window: win, img, box, style = 'card', d
   mk.appendChild(svg('use', { href: `#${live.windowId}`, fill: '#000' }));
   defs.appendChild(mk);
   const top = svg('g', { class: 'art-top' });
-  if (word) top.insertAdjacentHTML('beforeend', giantSVG(word.text, { x: word.x, y: word.y, ang: word.ang, size: word.size ?? 150, min: word.min ?? 64 }, maskId));
+  if (word) top.insertAdjacentHTML('beforeend', giantSVG(word.text, { x: word.x, y: word.y, ang: word.ang, size: word.size ?? 150, min: word.min ?? 64 }, null));
   if (star) top.insertAdjacentHTML('beforeend', starSVG(star.cx, star.cy, star.R, star.rot || 0));
   root.appendChild(top);
   return { root, defs, texId, top, comp, live, stop: live.stop };

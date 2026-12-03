@@ -19,6 +19,8 @@ export function swipe(ctx) {
   el.insertAdjacentHTML('beforeend', `
     ${backBtn()}
     <div class="sw-meta rise" style="--d:1"></div>
+    <div class="sw-chips rise" style="--d:1.5"></div>
+    <div class="sw-thumbs rise" style="--d:2"></div>
     <div class="sw-friends rise" style="--d:2">Катя и Лёша уже за
       <span class="mini-drops"><i>КА</i><i>ЛЁ</i></span></div>
     <button class="sw-btn no pop" style="--d:3" aria-label="Мимо"><svg width="22" height="22" viewBox="0 0 24 24"><path d="M3.5 3.5l17 17M20.5 3.5l-17 17" stroke="currentColor" stroke-width="3.4" stroke-linecap="round"/></svg></button>
@@ -33,6 +35,8 @@ export function swipe(ctx) {
   const meta = el.querySelector('.sw-meta');
   const stamp = el.querySelector('.stamp');
   const friends = el.querySelector('.sw-friends');
+  const chips = el.querySelector('.sw-chips');
+  const thumbs = el.querySelector('.sw-thumbs');
 
   // all card photos are decoded up-front, so a photo never "loads" on screen
   const cache = {};
@@ -92,9 +96,23 @@ export function swipe(ctx) {
     const setMeta = () => {
       meta.innerHTML = `<b>${place.name}</b> · ${place.area}`;
       meta.style.top = `${lay.metaTop}px`; friends.style.top = `${lay.friendsTop}px`;
-      meta.classList.remove('swap'); void meta.offsetWidth; meta.classList.add('swap');
+      meta.style.width = `${lay.metaRight - 24}px`;
+      // paint comes close: the area goes, the name stays whole (checked again once the fonts are in)
+      const trim = () => { if (meta.scrollWidth > meta.clientWidth + 1) meta.innerHTML = `<b>${place.name}</b>`; };
+      trim(); document.fonts?.ready.then(trim);
+      // chips: category + the two facts from meta (time, price); the ones that do not fit wrap out of sight
+      const facts = place.meta.split(' · ').slice(0, 2).map((f) => f.replace(/ от центра$/, ''));
+      chips.innerHTML = [place.tags[0], ...facts].map((t, i) => `<span class="sw-chip${i ? '' : ' cat'}">${t}</span>`).join('');
+      chips.style.display = lay.chips ? '' : 'none'; chips.style.top = `${lay.chipsTop}px`; chips.style.width = `${lay.chipsRight - 24}px`;
+      // «ещё фото»: 3 rounded thumbnails (2 when paint comes close), the last one counts the rest
+      const tw = lay.thumbsRight - 24, nT = tw >= 250 ? 3 : 2;
+      thumbs.style.display = lay.thumbsH ? '' : 'none';
+      thumbs.style.top = `${lay.thumbsTop || 0}px`; thumbs.style.height = `${lay.thumbsH}px`; thumbs.style.width = `${tw}px`;
+      thumbs.innerHTML = (place.more || []).slice(0, nT).map((m, i, a) => `<i data-ph="${i}" style="background-image:url(assets/img/${m}.jpg)">${i === a.length - 1 ? `<b>+${(place.photos || 9) - a.length}</b>` : ''}</i>`).join('');
+      for (const r of [meta, chips, thumbs, friends]) { r.classList.remove('swap'); void r.offsetWidth; r.classList.add('swap'); }
     };
-    if (under) { meta.classList.add('out'); setTimeout(() => { meta.classList.remove('out'); setMeta(); }, 300); } else setMeta();
+    const rows = [meta, chips, thumbs, friends];
+    if (under) { rows.forEach((r) => r.classList.add('out')); setTimeout(() => { rows.forEach((r) => r.classList.remove('out')); setMeta(); }, 300); } else setMeta();
     card = c;
     // prepare the following card while the user looks at this one
     const want = idx + 1;
@@ -160,14 +178,14 @@ export function swipe(ctx) {
   let start = null;
   stack.addEventListener('pointerdown', (e) => {
     if (!card) return;
-    start = { x: e.clientX, y: e.clientY, s: ctx.phone.getBoundingClientRect().width / 390 };
+    start = { x: e.clientX, y: e.clientY, s: ctx.phone.getBoundingClientRect().width / 390, t: performance.now(), m: 0 };
     card.dx = 0;
     stack.setPointerCapture(e.pointerId);
   });
   stack.addEventListener('pointermove', (e) => {
     if (!start || !card) return;
     const dx = (e.clientX - start.x) / start.s, dy = (e.clientY - start.y) / start.s;
-    card.dx = dx;
+    card.dx = dx; start.m = Math.max(start.m, Math.hypot(dx, dy));
     card.wrap.style.transform = `translate(${dx}px, ${dy * 0.3}px) rotate(${dx * 0.05}deg)`;
     stamp.textContent = dx > 0 ? 'ХОЧУ' : 'МИМО';
     stamp.className = `stamp ${dx > 0 ? 'yes' : 'no'}`;
@@ -176,10 +194,11 @@ export function swipe(ctx) {
   });
   const end = () => {
     if (!start || !card) return;
+    const tap = start.m < 14 && performance.now() - start.t < 450;
     start = null;
     stamp.style.opacity = '';
     pull(0);
-    if (Math.abs(card.dx || 0) < 6) { const id = card.place.id; card.wrap.style.transform = ''; ctx.router.go('place', { id }, { transition: 'push' }); return; }
+    if (tap || Math.abs(card.dx || 0) < 6) { const id = card.place.id; card.wrap.style.transform = ''; ctx.router.go('place', { id }, { transition: 'push' }); return; }
     if (Math.abs(card.dx || 0) > 110) fling(Math.sign(card.dx));
     else {
       const c = card, x0 = c.dx || 0;
@@ -205,6 +224,23 @@ export function swipe(ctx) {
     const w = card.wrap;
     await tween(0.45, (e) => { w.style.transform = `translate(${last.dir * 420 * (1 - e)}px, ${-30 * (1 - e)}px) rotate(${last.dir * 16 * (1 - e)}deg)`; }, easeOutCubic);
     undoBtn.disabled = past.length === 0;
+  });
+  // tap a thumbnail → photo viewer (tap / swipe to leaf, × or tap outside to close)
+  const lb = h('div', { class: 'sw-lb' });
+  el.appendChild(lb);
+  let lbList = [], lbI = 0;
+  const lbShow = () => { lb.querySelector('img').src = `assets/img/${lbList[lbI]}.jpg`; lb.querySelector('.n').textContent = `${lbI + 1} / ${lbList.length}`; };
+  lb.innerHTML = '<img alt=""><span class="n"></span><button class="x" aria-label="Закрыть">×</button>';
+  thumbs.addEventListener('pointerdown', (e) => e.stopPropagation());
+  thumbs.addEventListener('click', (e) => {
+    const t = e.target.closest('[data-ph]');
+    if (!t || !card) return;
+    lbList = [card.place.img, ...(card.place.more || [])]; lbI = +t.dataset.ph + 1;
+    lbShow(); lb.classList.add('on');
+  });
+  lb.addEventListener('click', (e) => {
+    if (e.target.closest('.x') || e.target === lb) { lb.classList.remove('on'); return; }
+    lbI = (lbI + 1) % lbList.length; lbShow();
   });
   el.querySelector('.no').addEventListener('click', () => fling(-1));
   el.querySelector('.yes').addEventListener('click', () => fling(1));

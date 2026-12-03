@@ -116,3 +116,22 @@ export function paintDefs(defs) {
   defs.appendChild(pat); defs.appendChild(g);
   return { id, pat, tex: `url(#${id}t)`, glow: `url(#${id}g)` };
 }
+
+/**
+ * Keep a Bézier anchor loop round: handle lengths follow the neighbouring chords
+ * (0.3…0.42 of them) and a tangent that disagrees strongly with its neighbours is
+ * pulled toward the Catmull direction — so stretched or moved anchors never make a
+ * corner, a notch or a pointed tip.
+ */
+export function relax(an) {
+  const n = an.length;
+  return an.map(([x, y, a, hi, ho], i) => {
+    const p = an[(i - 1 + n) % n], q = an[(i + 1) % n];
+    const cp = Math.hypot(x - p[0], y - p[1]), cq = Math.hypot(q[0] - x, q[1] - y);
+    const cat = Math.atan2(q[1] - p[1], q[0] - p[0]);
+    let r = (a * Math.PI) / 180, d = Math.atan2(Math.sin(cat - r), Math.cos(cat - r));
+    if (Math.abs(d) > 0.45) r += d - Math.sign(d) * 0.45;
+    const cl = (v, c) => Math.max(c * 0.3, Math.min(c * 0.42, v));
+    return [x, y, (r * 180) / Math.PI, cl(hi, cp), cl(ho, cq)];
+  });
+}

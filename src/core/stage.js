@@ -37,7 +37,12 @@ export function createStage(host) {
       const deficit = Math.max(0, H - TOP - BOT - vh / sw);
       crop = Math.min(deficit, maxCrop);
       s = Math.min(sw, vh / (H - TOP - BOT - crop));
-      mt = -TOP * s;
+      // a screen taller than the design band: give the room back instead of leaving
+      // an empty strip at the bottom — first the top (the buttons get air under the
+      // phone's own status bar), the rest is shared above and below
+      const extra = Math.max(0, vh / s - (H - TOP - BOT));
+      const up = Math.min(TOP, extra * 0.6) + Math.max(0, extra - TOP - BOT) / 2;
+      mt = (-TOP + up) * s;
       phone.style.marginLeft = `${(vw - W * s) / 2}px`;
       stage.style.height = `${window.innerHeight}px`;
     } else {
