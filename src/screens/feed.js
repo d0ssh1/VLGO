@@ -2,7 +2,8 @@
 
 import { h } from '../core/dom.js';
 import { buildArt, buildLive } from './art.js';
-import { livingFrame } from '../ui/frame.js';
+import { livingFrame, mapAnchors } from '../ui/frame.js';
+import { BLOB_BASES } from '../ui/blobcard.js';
 import { logoSVG, LOGO_DEFS } from '../ui/logo.js';
 import { tabbar } from '../ui/kit.js';
 import { originOf } from '../core/util.js';
@@ -12,11 +13,13 @@ export function feed(ctx) {
   const spec = SHAPES.feed;
   const el = h('section', { class: 'screen scr-feed' });
   const art = buildArt({ ...spec, paint: [], photos: [], stars: spec.stars.map((st) => ({ ...st, cx: 356, cy: 196, R: 22 })) }, { amp: 8, wordText: 'сегодня', wordDy: -28, warp: 'none' });
+  // the hero uses the approved «фуникулёр» composition, stretched into the hero zone
+  const FUN = BLOB_BASES.find((b) => b.kind === 'funicular');
+  const M = (an) => mapAnchors(an, 1, 4, 1.16, 218 - 148 * 1.16);
   const stopFrame = livingFrame(art.root, art.defs, {
-    img: 'rooftop', shade: true, before: art.top,
-    window: [[70, 226], [140, 212], [215, 224], [290, 210], [350, 218], [376, 256], [370, 322], [382, 392], [366, 460], [318, 486], [240, 478], [170, 492], [100, 484], [60, 450], [66, 380], [52, 312], [58, 258]],
-    paint: [[[38, 214], [92, 186], [170, 192], [240, 178], [306, 184], [356, 176], [410, 196], [432, 270], [430, 380], [428, 470], [402, 520], [340, 530], [276, 514], [208, 528], [138, 530], [78, 522], [34, 488], [24, 420], [36, 352], [20, 292], [24, 242]]],
-    drops: [[20, 534, 7]],
+    img: 'rooftop', shade: true, before: art.top, anchors: true,
+    paint: FUN.paint.map(M), window: M(FUN.window[0]),
+    drops: FUN.drops.filter((d) => Math.max(...d.map((p) => p[1])) < 400).map(M),
   });
   // logo + bell sit in the art svg so they share its coordinate system
   art.top.insertAdjacentHTML('afterbegin', logoSVG(24, 66, 83));

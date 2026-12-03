@@ -6,9 +6,20 @@ import { svg } from '../core/dom.js';
 import { onFrame, motion, PAINT_FPS } from '../core/loop.js';
 import { bezPath, bezSample, halo, autoAnchors, dropAnchors, paintDefs, relax } from '../core/ink.js';
 
-export function livingFrame(root, defs, { paint, window: win, drops = [], img, shade = false, seed = 1.7, before = null }) {
+// map Bézier anchors through x' = ax·x + bx, y' = ay·y + by (tangents and handles follow the stretch)
+export function mapAnchors(an, ax, bx, ay, by) {
+  return an.map(([x, y, a, hi, ho]) => {
+    const r = (a * Math.PI) / 180, c = Math.cos(r) * ax, s = Math.sin(r) * ay, k = Math.hypot(c, s);
+    return [x * ax + bx, y * ay + by, (Math.atan2(s, c) * 180) / Math.PI, hi * k, ho * k];
+  });
+}
+
+export function livingFrame(root, defs, { paint, window: win, drops = [], img, shade = false, seed = 1.7, before = null, anchors = false }) {
   const P = paintDefs(defs);
-  const S = { paint: paint.map((c) => relax(autoAnchors(c))), window: relax(autoAnchors(win)), drops: drops.map(dropAnchors) };
+  const S = anchors
+    ? { paint: paint.map((c) => relax(c)), window: relax(win), drops }
+    : { paint: paint.map((c) => relax(autoAnchors(c))), window: relax(autoAnchors(win)), drops: drops.map(dropAnchors) };
+  if (anchors) win = bezSample(win, 0, 0, 0);
   const clip = svg('clipPath', { id: `${P.id}w` }); const wp = svg('path'); clip.appendChild(wp); defs.appendChild(clip);
   const g = svg('g', { class: 'paint-in' });
   const parts = [...S.paint.map((c) => ({ c, k: 1 })), ...S.drops.map((c) => ({ c, k: 0.5, drop: true }))];
